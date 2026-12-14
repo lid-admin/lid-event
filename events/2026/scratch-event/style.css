@@ -449,6 +449,11 @@ img {
   min-width: 0;
 }
 
+/* 申込締切の改行設定 */
+#info-deadline {
+  white-space: pre-line;
+}
+
 .event-details-item a {
   font-weight: 700;
 }
