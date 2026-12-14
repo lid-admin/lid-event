@@ -1,13 +1,15 @@
 'use strict';
-/* Scratch教室専用。基本情報と全10回のスケジュールは index.html に直接記述。 */
+/* Scratch教室専用。
+ * 教室紹介・授業内容・スケジュールは index.html で管理。会場・申込締切・受付状況・申込フォームはSCRATCH_SETTINGS で管理。
+*/
 const SCRATCH_SETTINGS = {
   registrationStatus: 'open', // 'before' | 'open' | 'closed'
   eventStatus: 'upcoming',       // 'upcoming' | 'ended'
   registrationFormUrl: 'https://forms.gle/tnLynBL6xeMMXcCm8', // Googleフォーム（仮版）
-  venueName: '',                 // 会場決定後に設定
+  venueName: '来島交流センター',
   venueAddress: '',
-  venueMapsUrl: '',
-  registrationDeadline: '未定'
+  venueMapsUrl: 'https://maps.app.goo.gl/1kjJR6kezYnDdWZ17',
+  registrationDeadline: '2027年1月15日（金）まで　\n（定員に達し次第、受付を終了します。）'
 };
 const el = id => document.getElementById(id);
 function applySettings() {
