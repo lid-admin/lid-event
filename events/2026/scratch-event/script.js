@@ -9,12 +9,24 @@ const SCRATCH_SETTINGS = {
   venueName: '来島交流センター',
   venueAddress: '',
   venueMapsUrl: 'https://maps.app.goo.gl/1kjJR6kezYnDdWZ17',
-  registrationDeadline: '2027年1月15日（金）まで　\n（定員に達し次第、受付を終了します。）'
+  registrationDeadline: '2027年1月13日（水）まで',
+  registrationClosesAt: '2027-01-14T00:00:00+09:00'
 };
 const el = id => document.getElementById(id);
+// 締切日時の判定（追加）
+function hasRegistrationDeadlinePassed() {
+  return Date.now() >= Date.parse(
+    SCRATCH_SETTINGS.registrationClosesAt
+  );
+}
 function applySettings() {
   const s = SCRATCH_SETTINGS;
   const ended = s.eventStatus === 'ended';
+  // 締切日時に応じて受付状況を判定
+  const registrationStatus =
+    hasRegistrationDeadlinePassed()
+      ? 'closed'
+      : s.registrationStatus;
   const statuses = {
     before: { label:'受付開始前', css:'status-before', message:'お申し込みの受付開始まで、もう少しお待ちください。' },
     open: { label:'受付中', css:'status-open', message:'お申し込みは下記のフォームからお願いします。' },
@@ -22,7 +34,7 @@ function applySettings() {
   };
   const current = ended
     ? {label:'開催終了', css:'status-ended', message:'この教室は開催終了しました。'}
-    : (statuses[s.registrationStatus] || statuses.before);
+    : (statuses[registrationStatus] || statuses.before);
   const badge = el('registration-badge');
   badge.textContent = current.label;
   badge.className = 'status-badge ' + current.css;
@@ -30,18 +42,30 @@ function applySettings() {
   const control = el('registration-control');
   control.replaceChildren();
   el('external-note').hidden = true;
-  if (ended || s.registrationStatus === 'closed') {
+  if (ended || registrationStatus === 'closed') {
     const label = document.createElement('span');
     label.className = 'disabled-cta';
     label.textContent = ended ? '開催終了' : '申込受付は終了しました';
     control.append(label);
-  } else if (s.registrationStatus === 'open' && s.registrationFormUrl) {
+  } else if (registrationStatus === 'open' && s.registrationFormUrl) {
     const link = document.createElement('a');
     link.className = 'cta';
     link.textContent = 'お申し込みフォームへ';
     link.href = s.registrationFormUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+
+    // フォームへの遷移直前に締切を確認
+    const preventLateRegistration = event => {
+      if (hasRegistrationDeadlinePassed()) {
+        event.preventDefault();
+        applySettings();
+      }
+    };
+
+    link.addEventListener('click', preventLateRegistration);
+    link.addEventListener('auxclick', preventLateRegistration);
+
     control.append(link);
     el('external-note').hidden = false;
   } else {
@@ -53,13 +77,16 @@ function applySettings() {
   el('info-deadline').textContent = s.registrationDeadline || '未定';
   const venue = el('info-venue');
   venue.replaceChildren();
+
   if (!s.venueName) {
     venue.textContent = '調整中';
   } else {
     venue.append(document.createTextNode(s.venueName));
+
     if (s.venueAddress) {
       venue.append(document.createElement('br'), document.createTextNode(s.venueAddress));
     }
+
     if (s.venueMapsUrl) {
       const link = document.createElement('a');
       link.href = s.venueMapsUrl;
@@ -70,8 +97,18 @@ function applySettings() {
     }
   }
 }
-document.addEventListener('DOMContentLoaded', applySettings);
+document.addEventListener('DOMContentLoaded', () => {
+  applySettings();
 
+  if (hasRegistrationDeadlinePassed()) return;
+
+  const timer = setInterval(() => {
+    if (hasRegistrationDeadlinePassed()) {
+      applySettings();
+      clearInterval(timer);
+    }
+  }, 1000);
+});
 
 // 教室紹介の画像を5秒ごとに切り替える。操作中・非表示時は自動再生を停止。
 function initClassroomSlideshow() {
